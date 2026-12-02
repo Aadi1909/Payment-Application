@@ -4,6 +4,7 @@ import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
 import org.json.simple.parser.ParseException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -18,6 +19,9 @@ public class NotificationService {
     @Autowired
     JavaMailSender javaMailSender;
 
+    @Value("${mail.username}")
+    private String fromAddress;
+
     @KafkaListener(topics = {"transaction_completed"}, groupId = "jbdl123")
     public void notify(String msg) throws ParseException {
         JSONObject jsonObject = (JSONObject) new JSONParser().parse(msg);
@@ -30,18 +34,18 @@ public class NotificationService {
         String senderMsg = getSenderMessage(transactionStatus, amount, transactionId);
         String receiverMsg = getReceiverMessage(transactionStatus, amount, senderEmail);
 
-        if(!senderMsg.isEmpty()) {
+        if(senderEmail != null && !senderMsg.isEmpty()) {
             simpleMailMessage.setTo(senderEmail);
             simpleMailMessage.setSubject("E-wallet Transaction Update");
-            simpleMailMessage.setFrom("jbdlwallet2@gmail.com");
+            simpleMailMessage.setFrom(fromAddress);
             simpleMailMessage.setText(senderMsg);
             javaMailSender.send(simpleMailMessage);
         }
 
-        if(!receiverMsg.isEmpty()) {
+        if(receiverEmail != null && !receiverMsg.isEmpty()) {
             simpleMailMessage.setTo(receiverEmail);
             simpleMailMessage.setSubject("E-wallet Transaction Update");
-            simpleMailMessage.setFrom("jbdlwallet2@gmail.com");
+            simpleMailMessage.setFrom(fromAddress);
             simpleMailMessage.setText(receiverMsg);
             javaMailSender.send(simpleMailMessage);
         }

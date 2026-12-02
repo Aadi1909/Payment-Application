@@ -1,7 +1,6 @@
 package com.major.wallet_service.controller;
 
 import com.major.wallet_service.service.WalletService;
-import org.apache.coyote.Response;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
@@ -26,14 +25,15 @@ public class WalletController {
     public ResponseEntity<String> updateWallet(@RequestParam String senderId,
                                        @RequestParam String receiverId,
                                        @RequestParam Long amount) {
-        String msg = null;
         try {
-            System.out.println(environment.getProperty("local.server.port"));
-            msg = walletService.updateWallet(senderId, receiverId, amount);
+            String msg = walletService.updateWallet(senderId, receiverId, amount);
+            return new ResponseEntity<>(msg, HttpStatus.OK);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            // Business rule failure (bad amount, missing wallet, low balance)
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.UNPROCESSABLE_ENTITY);
         } catch (RuntimeException e) {
             return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
-        return new ResponseEntity<>(msg, HttpStatus.OK);
     }
 
 }

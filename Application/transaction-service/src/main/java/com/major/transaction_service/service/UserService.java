@@ -24,15 +24,15 @@ public class UserService implements UserDetailsService {
         // 2 -> Feign Client
 
         // Make sure the authority is svc
-        String transactionUser = "txn-service";
-        String password = "1234";
+        String transactionUser = System.getenv().getOrDefault("USER_SERVICE_CLIENT_ID", "txn-service");
+        String password = System.getenv().getOrDefault("USER_SERVICE_CLIENT_SECRET", "");
 
         HttpHeaders headers = new HttpHeaders();
         headers.setBasicAuth(transactionUser, password);
 
         HttpEntity<String> request = new HttpEntity<>(headers);
 
-        String url = "http://localhost:10001/user/username/" + username;
+        String url = System.getenv().getOrDefault("USER_SERVICE_URL", "http://localhost:10001") + "/user/username/" + username;
 
         ResponseEntity<JSONObject> response = restTemplate.exchange(url,
                 HttpMethod.GET,
