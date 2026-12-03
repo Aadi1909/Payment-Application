@@ -1,5 +1,6 @@
 package com.major.notification_service.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.mail.SimpleMailMessage;
@@ -10,21 +11,29 @@ import java.util.Properties;
 @Configuration
 public class EmailConfig {
 
+    @Value("${mail.smtp.host}")
+    private String host;
+
+    @Value("${mail.smtp.port}")
+    private Integer port;
+
+    // Credentials come from environment variables, never from source control
+    @Value("${mail.username}")
+    private String username;
+
+    @Value("${mail.password}")
+    private String password;
+
     @Bean
     JavaMailSenderImpl getEmailSender() {
-
         JavaMailSenderImpl javaMailSender = new JavaMailSenderImpl();
-
-        javaMailSender.setHost("smtp.gmail.com");
-
-        javaMailSender.setPort(587);
-
-        javaMailSender.setUsername("jbdlwallet2@gmail.com");
-
-        javaMailSender.setPassword("qipndwvuggzpgbxa");
+        javaMailSender.setHost(host);
+        javaMailSender.setPort(port);
+        javaMailSender.setUsername(username);
+        javaMailSender.setPassword(password);
 
         Properties properties = javaMailSender.getJavaMailProperties();
-        properties.put("mail.debug", true);
+        properties.put("mail.smtp.auth", true);
         properties.put("mail.smtp.starttls.enable", true);
         return javaMailSender;
     }
@@ -33,7 +42,4 @@ public class EmailConfig {
     SimpleMailMessage getMailMessage() {
         return new SimpleMailMessage();
     }
-
-
-
 }

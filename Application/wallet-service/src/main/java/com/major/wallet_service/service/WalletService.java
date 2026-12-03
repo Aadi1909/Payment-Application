@@ -8,6 +8,7 @@ import org.json.simple.parser.ParseException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class WalletService {
@@ -43,16 +44,32 @@ public class WalletService {
         }
     }
 
+    /**
+     * Moves money between two wallets as a single database transaction.
+     * If any step fails, both the debit and the credit are rolled back.
+     */
+    @Transactional
     public String updateWallet(String senderId, String receiverId, Long amount) {
-        Wallet senderWallet = walletRepository.findWalletByWalletId(senderId);
-        Wallet recieverWallet = walletRepository.findWalletByWalletId(receiverId);
-
-        if(senderWallet == null || recieverWallet == null || senderWallet.getBalance() < amount) {
-            throw new RuntimeException("Update Failed");
+        if (amount == null || amount <= 0) {
+            throw new IllegalArgumentException("Amount must be positive");
+        }
+        if (senderId.equals(receiverId)) {
+            throw new IllegalArgumentException("Sender and receiver must be different");
+        }
+        if (walletRepository.findWalletByWalletId(receiverId) == null) {
+            throw new IllegalStateException("Receiver wallet not found");
         }
 
-        walletRepository.updateWallet(senderId, -amount);
-        walletRepository.updateWallet(receiverId, amount);
+        int debited = walletRepository.debit(senderId, amount);
+        if (debited == 0) {
+            throw new IllegalStateException("Sender wallet not found or insufficient balance");
+        }
+
+        int credited = walletRepository.credit(receiverId, amount);
+        if (credited == 0) {
+            // Rolls back the debit above
+            throw new IllegalStateException("Credit to receiver failed");
+        }
 
         return "Wallet Updated Successfully";
     }
